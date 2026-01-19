@@ -38,27 +38,29 @@
 
 > UTXO/SVM은 해당 항목 중 적용 가능한 것만 평가하고, 나머지는 "N/A" 처리 후 가중치 재분배
 
-#### 2.2.1 코드 보안 (Code Security) - 35점
+#### 2.2.1 코드 보안 (Code Security) - 45점
 
 | 항목 | 설명 | 데이터 소스 | 배점 |
 |------|------|------------|------|
 | 소스코드 공개 | 컨트랙트 소스 검증/공개 여부 | Etherscan API | 5 |
-| 감사 여부 | 외부 보안 감사 실행 여부 | CertiK, Web Search | 8 |
-| 감사 업체 신뢰도 | 감사 업체 Tier (1/2/3) | DB + Web Search | 4 |
-| 감사 범위/최신성 | 감사 커버리지 및 최신 여부 | Audit Report 분석 | 4 |
+| 감사 여부 | 외부 보안 감사 실행 여부 | CertiK, Web Search | 10 |
+| 감사 업체 신뢰도 | 감사 업체 Tier (1/2/3) | DB + Web Search | 5 |
+| 감사 범위/최신성 | 감사 커버리지 및 최신 여부 | Audit Report 분석 | 5 |
 | 알려진 취약점 | 해킹 이력, CVE, 익스플로잇 | Rekt DB, Web Search | 8 |
 | 코드 품질 | 표준 준수 (ERC-20/721), 패턴 | 소스코드 분석 | 3 |
 | 개발 활동 | GitHub 커밋/이슈 활동 | GitHub API | 3 |
+| 버그 바운티 | 버그 바운티 프로그램 운영 여부 | Immunefi, Web Search | 3 |
+| 인시던트 대응 | 과거 보안 사고 대응 이력/품질 | Web Search, Rekt DB | 3 |
 
-#### 2.2.2 권한 및 중앙화 (Permission & Centralization) - 25점
+#### 2.2.2 권한 및 중앙화 (Permission & Centralization) - 30점
 
 | 항목 | 설명 | 데이터 소스 | 배점 |
 |------|------|------------|------|
-| Owner 권한 범위 | 관리자 권한 함수 존재/범위 | 소스코드 분석 | 6 |
-| 업그레이드 가능성 | Proxy 패턴, 업그레이드 권한 | Etherscan API | 5 |
-| 멀티시그 보호 | 관리 권한의 멀티시그 여부 | Gnosis Safe API, Web Search | 5 |
+| Owner 권한 범위 | 관리자 권한 함수 존재/범위 | 소스코드 분석 | 8 |
+| 업그레이드 가능성 | Proxy 패턴, 업그레이드 권한 | Etherscan API | 6 |
+| 멀티시그 보호 | 관리 권한의 멀티시그 여부 | Gnosis Safe API, Web Search | 6 |
 | 소유권 포기 | Renounce ownership 여부 | 트랜잭션 분석 | 4 |
-| 민트/번 권한 | 추가 발행/소각 권한 존재 | 소스코드 분석, GoPlus | 5 |
+| 민트/번 권한 | 추가 발행/소각 권한 존재 | 소스코드 분석, GoPlus | 6 |
 
 #### 2.2.3 토큰 안전성 (Token Safety) - 25점
 
@@ -70,15 +72,6 @@
 | 화이트리스트 제한 | 거래 화이트리스트 | 소스 분석 | 3 |
 | 전송 일시정지 | Pausable 기능 | GoPlus, 소스 분석 | 3 |
 | 숨겨진 민트 | 숨겨진 발행 함수 | GoPlus API | 4 |
-
-#### 2.2.4 운영 및 투명성 (Operation & Transparency) - 15점
-
-| 항목 | 설명 | 데이터 소스 | 배점 |
-|------|------|------------|------|
-| 팀 공개 | 팀원 신원 공개 (KYC/Doxxed) | Web Search | 5 |
-| 버그 바운티 | 버그 바운티 프로그램 운영 | Immunefi, Web Search | 4 |
-| 인시던트 대응 | 과거 보안 사고 대응 이력 | Web Search, Rekt DB | 3 |
-| 문서화 | 화이트페이퍼, 기술 문서 존재 | Web Search | 3 |
 
 ### 2.3 점수 체계
 
@@ -167,7 +160,6 @@ Risk = Likelihood x Impact
 | 코드 보안 | Code Security | 14개 취약점 카테고리 | Audit findings (CWE) |
 | 권한/중앙화 | Governance Strength | Access Control, Upgradeability | Admin power flags |
 | 토큰 안전성 | Token Scan | Economic Attacks | Rug/Honeypot indicators |
-| 운영/투명성 | Fundamental Health, Operational Resilience | - | - |
 
 ---
 
@@ -252,7 +244,7 @@ CREATE TABLE raw_data (
 CREATE TABLE normalized_findings (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   asset_id UUID REFERENCES assets(id),
-  category VARCHAR(50) NOT NULL, -- 'code_security', 'permission', 'token_safety', 'operation'
+  category VARCHAR(50) NOT NULL, -- 'code_security', 'permission', 'token_safety'
   item VARCHAR(50) NOT NULL, -- 'honeypot', 'audit_exists', etc.
   value VARCHAR(100),
   confidence FLOAT, -- 0.0 ~ 1.0
@@ -270,7 +262,6 @@ CREATE TABLE score_summary (
   code_security_score INT,
   permission_score INT,
   token_safety_score INT,
-  operation_score INT,
   critical_flags TEXT[], -- ['HONEYPOT', 'HIDDEN_MINT']
   warning_flags TEXT[],
   evaluated_at TIMESTAMPTZ DEFAULT NOW()
@@ -287,7 +278,6 @@ CREATE TABLE score_timeseries (
   code_security_score INT,
   permission_score INT,
   token_safety_score INT,
-  operation_score INT,
   critical_flags TEXT[],
   warning_flags TEXT[],
   created_at TIMESTAMPTZ DEFAULT NOW(),
@@ -406,31 +396,143 @@ ANTHROPIC_API_KEY=  # 웹검색용
 
 ## 8. 개발 로드맵
 
-### Phase 1: MVP (1주)
-- [ ] 프로젝트 구조 셋업
-- [ ] Supabase 스키마 생성
-- [ ] GoPlus API 연동 (토큰 안전성)
-- [ ] Etherscan API 연동 (컨트랙트 정보)
-- [ ] 기본 점수 산출 로직 (EVM만)
-- [ ] 치명적 리스크 플래그 판별
+### Phase 1: MVP - 기본 파이프라인 (1주)
+
+**목표**: EVM 토큰 1개를 평가하여 Supabase에 저장할 수 있는 최소 기능
+
+| 태스크 | 상세 | 산출물 |
+|--------|------|--------|
+| 1.1 프로젝트 구조 셋업 | Python 프로젝트, 의존성, 디렉토리 구조 | `backend/` 폴더, `requirements.txt` |
+| 1.2 Supabase 연결 | 테이블 생성, 연결 테스트 | `shared/supabase_schema.sql`, `app/db/supabase.py` |
+| 1.3 GoPlus Collector | 토큰 안전성 API 연동 | `app/collectors/goplus.py` |
+| 1.4 Etherscan Collector | 컨트랙트 소스/검증 여부 | `app/collectors/etherscan.py` |
+| 1.5 EVM Normalizer | GoPlus/Etherscan 데이터 정규화 | `app/normalizers/evm_normalizer.py` |
+| 1.6 Score Calculator | 3개 카테고리 점수 계산 | `app/evaluators/score_calculator.py` |
+| 1.7 Flag Detector | 치명적/의심 리스크 플래그 판별 | `app/evaluators/flag_detector.py` |
+| 1.8 Grade Mapper | 점수 → 등급 변환 | `app/evaluators/grade_mapper.py` |
+| 1.9 통합 테스트 | 단일 토큰 평가 E2E | 테스트 스크립트, 샘플 결과 |
+
+**검증**: USDT(Ethereum) 평가 → score_summary 테이블에 저장
+
+---
 
 ### Phase 2: 정규화 및 저장 (1주)
-- [ ] CoinGecko 연동 (자산 메타데이터)
-- [ ] 정규화 로직 구현
-- [ ] Supabase 적재 로직
-- [ ] 일간 스냅샷 저장
+
+**목표**: 복수 자산 처리, 시계열 저장, 스케줄러
+
+| 태스크 | 상세 | 산출물 |
+|--------|------|--------|
+| 2.1 CoinGecko Collector | 자산 메타데이터 (symbol, name, contract) | `app/collectors/coingecko.py` |
+| 2.2 Asset Manager | 자산 등록/조회/업데이트 | `app/services/asset_manager.py` |
+| 2.3 Batch Evaluator | 복수 자산 일괄 평가 | `app/services/batch_evaluator.py` |
+| 2.4 Timeseries Archiver | 일간 스냅샷 저장 | `app/archivers/timeseries_archiver.py` |
+| 2.5 Scheduler | 일간 수집/평가 스케줄러 | `app/core/scheduler.py` |
+| 2.6 에러 핸들링 | API 실패, 데이터 결측 처리 | 에러 핸들링 로직 |
+
+**검증**: 상위 10개 ERC-20 토큰 일괄 평가, 일간 스냅샷 저장
+
+---
 
 ### Phase 3: 확장 (1주)
-- [ ] GitHub API 연동 (개발 활동)
-- [ ] Web Search 통합 (감사/해킹 이력)
-- [ ] 주간/월간 스냅샷
-- [ ] 멀티체인 지원 (BSC, Polygon)
+
+**목표**: 추가 데이터 소스, 멀티체인, 주간/월간 저장
+
+| 태스크 | 상세 | 산출물 |
+|--------|------|--------|
+| 3.1 GitHub Collector | 개발 활동 (커밋, 이슈) | `app/collectors/github.py` |
+| 3.2 Web Search | 감사/해킹 이력 검색 | `app/collectors/web_search.py` |
+| 3.3 Rekt DB Collector | 해킹 이력 | `app/collectors/rekt.py` |
+| 3.4 Immunefi Collector | 버그 바운티 프로그램 | `app/collectors/immunefi.py` |
+| 3.5 멀티체인 지원 | BSC, Polygon, Arbitrum | Collector 확장 |
+| 3.6 주간/월간 Archiver | 주/월 단위 집계 | Archiver 확장 |
+
+**검증**: GitHub 있는 프로젝트 평가, BSC 토큰 평가
+
+---
 
 ### Phase 4: 고도화 (1주)
-- [ ] CertiK API 연동 (선택)
-- [ ] UTXO/SVM 체인 평가 프레임워크
-- [ ] 점수 변동 알림 트리거
-- [ ] API 엔드포인트 제공
+
+**목표**: 추가 체인, API 제공, 알림
+
+| 태스크 | 상세 | 산출물 |
+|--------|------|--------|
+| 4.1 CertiK API (선택) | Skynet 점수/감사 정보 | `app/collectors/certik.py` |
+| 4.2 Solana 지원 | SVM 체인 평가 | `app/normalizers/svm_normalizer.py` |
+| 4.3 Bitcoin 지원 | UTXO 체인 평가 | `app/normalizers/utxo_normalizer.py` |
+| 4.4 REST API | 평가 결과 조회 API | FastAPI 엔드포인트 |
+| 4.5 점수 변동 알림 | 등급 변경 시 트리거 | Supabase Function 또는 Webhook |
+| 4.6 문서화 | API 문서, 운영 가이드 | `docs/` |
+
+**검증**: Solana 토큰 평가, API로 결과 조회
+
+---
+
+## 9. 즉시 시작 가능한 작업 (Phase 1 상세)
+
+### 1.1 프로젝트 구조 셋업
+
+```bash
+# 디렉토리 생성
+mkdir -p backend/app/{core,collectors,normalizers,evaluators,archivers,models,db}
+
+# 파일 생성
+touch backend/main.py
+touch backend/app/__init__.py
+touch backend/app/core/{__init__.py,config.py,scheduler.py}
+touch backend/app/collectors/{__init__.py,goplus.py,etherscan.py,coingecko.py}
+touch backend/app/normalizers/{__init__.py,evm_normalizer.py}
+touch backend/app/evaluators/{__init__.py,score_calculator.py,flag_detector.py,grade_mapper.py}
+touch backend/app/archivers/{__init__.py,timeseries_archiver.py}
+touch backend/app/models/{__init__.py,asset.py,finding.py,score.py,enums.py}
+touch backend/app/db/{__init__.py,supabase.py}
+touch backend/requirements.txt
+
+# 공유 스키마
+mkdir -p shared
+touch shared/supabase_schema.sql
+```
+
+### 1.2 requirements.txt
+
+```
+fastapi>=0.104.0
+uvicorn>=0.24.0
+httpx>=0.25.0
+supabase>=2.0.0
+pydantic>=2.0.0
+pydantic-settings>=2.0.0
+python-dotenv>=1.0.0
+apscheduler>=3.10.0
+```
+
+### 1.3 우선순위 API 연동
+
+1. **GoPlus** (무료, 즉시 사용 가능)
+   - 엔드포인트: `https://api.gopluslabs.io/api/v1/token_security/{chain_id}?contract_addresses={address}`
+   - 반환: 허니팟, 거래세, 민트, 블랙리스트 등
+
+2. **Etherscan** (무료 tier)
+   - 엔드포인트: `https://api.etherscan.io/v2/api?chainid=1&module=contract&action=getsourcecode&address={address}`
+   - 반환: 소스코드 검증 여부, 컨트랙트 이름
+
+### 1.4 첫 번째 마일스톤
+
+**입력**: Ethereum USDT 컨트랙트 주소 (`0xdAC17F958D2ee523a2206206994597C13D831ec7`)
+
+**출력**: 
+```json
+{
+  "asset": "USDT",
+  "chain": "ethereum",
+  "total_score": 78,
+  "grade": "B+",
+  "code_security_score": 38,
+  "permission_score": 22,
+  "token_safety_score": 18,
+  "critical_flags": [],
+  "warning_flags": ["CENTRALIZED_OWNER"]
+}
+```
 
 ---
 
